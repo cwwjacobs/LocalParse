@@ -1,4 +1,4 @@
-import { parseJSON, getPartialInfo } from "../utils/parseJSON.js";
+import { parseJSONDetailed, getPartialInfo } from "../utils/parseJSON.js";
 
 export default class FileLoader {
     constructor(app) {
@@ -61,12 +61,25 @@ export default class FileLoader {
         this.app.on("open-file-dialog", () => this.input.click());
         this.app.on("partial-available", (info) => this.showRecoveryPanel(info));
         this.app.on("data-loaded", () => this.hideRecoveryPanel());
-        this.app.on("clear-all", () => this.hideRecoveryPanel());
+        this.app.on("clear-all", () => {
+            this.input.value = "";
+            this.cancelLoad();
+        });
+    }
+
+    cancelLoad() {
+        this.abortController?.abort();
+        this.abortController = null;
+        this.pendingRecovery = null;
+        this.hideRecoveryPanel();
     }
 
     async loadFile(file, options = {}) {
         const mode = options.mode === "recovery" ? "recovery" : "strict";
 
+        this.cancelLoad();
+        const controller = new AbortController();
+        this.abortController = controller;
         try {
             // Check file extension
             const ext = file.name.split('.').pop().toLowerCase();
@@ -75,17 +88,11 @@ export default class FileLoader {
                 return;
             }
 
-            // A new load supersedes any parse still in flight; the stale
-            // parse aborts and produces no events.
-            if (this.abortController) this.abortController.abort();
-            const controller = new AbortController();
-            this.abortController = controller;
-
             // Read file content
             const text = await file.text();
 
             // Parse JSON/JSONL (strict contract: success means zero errors)
-            const result = parseJSON(text, { signal: controller.signal, format: ext });
+            const result = parseJSONDetailed(text, { signal: controller.signal, format: ext });
 
             if (result.aborted) {
                 // Superseded by a newer load; never surface as success.
@@ -117,6 +124,7 @@ export default class FileLoader {
                 this.pendingRecovery = { file };
                 this.app.emit("partial-available", { fileName: file.name, result });
                 this.app.emit("error",
+                    `Failed to parse file: Invalid JSONL on line ${result.errors[0].line}: ` +
                     `${file.name}: ${result.error}. Strict mode rejected the ` +
                     `file; no rows were imported. To load only the ` +
                     `${result.validRows} valid row(s), use "Load valid rows ` +
@@ -127,6 +135,7 @@ export default class FileLoader {
             }
 
         } catch (err) {
+            if (controller.signal.aborted) return;
             console.error("[FileLoader] Error:", err);
             this.app.emit("error", `Failed to load file: ${err.message}`);
         }
@@ -135,7 +144,7 @@ export default class FileLoader {
     loadPendingRecovery() {
         if (!this.pendingRecovery) return;
         const { file } = this.pendingRecovery;
-        this.loadFile(file, { mode: "recovery" });
+        return this.loadFile(file, { mode: "recovery" });
     }
 
     showRecoveryPanel({ fileName, result }) {
@@ -152,5 +161,6 @@ export default class FileLoader {
 
     hideRecoveryPanel() {
         if (this.recoveryPanel) this.recoveryPanel.hidden = true;
+        if (this.recoveryInfo) this.recoveryInfo.textContent = "";
     }
 }

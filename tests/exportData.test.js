@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseJSON, getPartialInfo } from "../src/utils/parseJSON.js";
+import { parseJSONDetailed, getPartialInfo } from "../src/utils/parseJSON.js";
 import { buildExport, buildPartialMarker, toJSONL, PARTIAL_MARKER_KEY } from "../src/utils/exportData.js";
 
 // ---------------- clean exports ----------------
@@ -35,25 +35,25 @@ test("unsupported formats are rejected", () => {
 
 test("JSON -> export -> parse round trip preserves data", () => {
     const original = { users: [{ id: 1 }, { id: 2 }], meta: { total: 2 } };
-    const parsed = parseJSON(JSON.stringify(original));
+    const parsed = parseJSONDetailed(JSON.stringify(original));
     assert.equal(parsed.success, true);
 
     const out = buildExport(parsed.data, "json");
     assert.deepEqual(JSON.parse(out.content), original);
 
     const asJsonl = buildExport(parsed.data, "jsonl");
-    const reparsed = parseJSON(asJsonl.content);
+    const reparsed = parseJSONDetailed(asJsonl.content);
     assert.equal(reparsed.success, true);
     assert.deepEqual(reparsed.data, original);
 });
 
 test("JSONL -> export JSONL -> parse round trip preserves every row", () => {
     const text = '{"a":1}\n[1,2]\n"s"\nnull\n{"b":{"c":[true]}}';
-    const parsed = parseJSON(text);
+    const parsed = parseJSONDetailed(text);
     assert.equal(parsed.success, true);
 
     const out = buildExport(parsed.data, "jsonl");
-    const reparsed = parseJSON(out.content);
+    const reparsed = parseJSONDetailed(out.content);
     assert.equal(reparsed.success, true);
     assert.deepEqual(reparsed.data, parsed.data);
 
@@ -65,7 +65,7 @@ test("large dataset survives a JSONL round trip intact", () => {
     const count = 50000;
     const data = Array.from({ length: count }, (_, i) => ({ i, s: `row${i}` }));
     const out = buildExport(data, "jsonl");
-    const reparsed = parseJSON(out.content);
+    const reparsed = parseJSONDetailed(out.content);
     assert.equal(reparsed.success, true);
     assert.equal(reparsed.data.length, count);
     assert.deepEqual(reparsed.data[count - 1], { i: count - 1, s: `row${count - 1}` });
@@ -107,7 +107,7 @@ test("a partial export can never pass a strict re-import as clean JSONL", () => 
     // Re-importing a marked partial JSONL export yields the marker row too,
     // so the partial marker is preserved rather than laundered away.
     const out = buildExport([{ a: 1 }], "jsonl", partialInfo);
-    const reparsed = parseJSON(out.content);
+    const reparsed = parseJSONDetailed(out.content);
     assert.equal(reparsed.success, true);
     assert.equal(reparsed.data.length, 2);
     assert.ok(reparsed.data[0][PARTIAL_MARKER_KEY]);
@@ -118,7 +118,7 @@ test("buildPartialMarker is deterministic (no timestamps)", () => {
 });
 
 test("getPartialInfo output drives the marker end to end", () => {
-    const result = parseJSON('{"a":1}\nBAD\n{"b":2}\nWORSE');
+    const result = parseJSONDetailed('{"a":1}\nBAD\n{"b":2}\nWORSE');
     const info = getPartialInfo(result);
     const out = buildExport(result.data, "jsonl", info);
     const marker = JSON.parse(out.content.split("\n")[0]);

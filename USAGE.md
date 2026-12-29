@@ -32,13 +32,13 @@ You can load a file in two ways:
 
 ### Strict loading and partial recovery
 
-Loading is strict by default. A `.jsonl` file is imported only when every
-nonblank line is valid JSON; blank lines are ignored. If any line fails,
-the file is rejected with an error naming the exact line numbers, and
-nothing from that file is imported or exported.
+A `.json` file must contain one complete JSON document. For `.jsonl`,
+each nonblank line must be valid JSON. If a line fails, the error lists
+the first failing line numbers. Blank lines count toward the original
+line numbers. The rejected file does not replace the current dataset.
 
 When some lines are valid, the sidebar shows a **Partial Import** panel
-listing the skipped line numbers. Clicking **Load valid rows only** is an
+listing up to 20 skipped line numbers. Clicking **Load valid rows only** is an
 explicit opt-in: only the valid lines are imported, the file name is
 labeled as a partial import in the top bar, and the stats panel shows the
 skipped lines. Starting a new load cancels any previous load still in
@@ -76,6 +76,8 @@ file so it cannot be mistaken for a complete load:
 ## Clearing the viewer
 
 Click **Clear** to remove the current dataset from the interface.
+This also resets the file selection and export data. A pending file read cannot
+restore data after it has been cleared.
 
 ## Supported file types
 
@@ -90,6 +92,9 @@ Click **Clear** to remove the current dataset from the interface.
   parse. Fix those lines, or use the **Partial Import** panel to load only
   the valid rows (the import and any export will be marked partial).
 - Try opening the file in a text editor to inspect formatting errors.
+- Recovery is available only for JSONL files with at least one valid row.
+- If a replacement file fails to load, the previous successfully loaded file stays
+  visible and remains the export source.
 
 ### Export does not work
 - Check whether your browser is blocking downloads.

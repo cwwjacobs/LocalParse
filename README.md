@@ -63,6 +63,13 @@ Then open `http://localhost:8080` in your browser.
 
 You can also use another static server, such as `npx http-server`.
 
+### Run regression tests
+
+With Node.js 22 or newer, run `npm test`. The tests use Node's built-in test runner;
+no dependency installation or build step is needed. They cover parsing, component
+state and event wiring, safe tree paths, and export content. Browser interaction
+and actual download behavior should also be checked in a browser.
+
 ## How to use
 
 1. Click **Load File** or drag a `.json` or `.jsonl` file into the sidebar.
@@ -73,25 +80,14 @@ You can also use another static server, such as `npx http-server`.
 
 ## Import modes
 
-Loading is **strict by default**: a file is only imported when every
-nonblank JSONL row is valid. If any row fails, the file is rejected with
-an error naming the exact line numbers, and nothing is imported or
-exported from it.
+LocalParse reads a `.json` file as one complete document. In a `.jsonl`
+file, each nonblank line must contain a valid JSON value. If a row fails,
+the previous dataset stays loaded and available for export.
 
-If some rows are valid, a **Partial Import** panel appears in the sidebar
-listing the skipped line numbers. Clicking **Load valid rows only** is an
-explicit opt-in recovery: the valid rows are imported, the file name is
-labeled as a partial import, and any export of it is marked partial (see
-below).
-
-## Tests
-
-Functional tests run under Node's built-in test runner with no external
-dependencies:
-
-```bash
-npm test
-```
+If some rows are valid, the **Partial Import** panel lists the first
+skipped lines. Choose **Load valid rows only** to import those rows.
+The file name, viewer and exports identify the result as partial.
+See [Partial exports](USAGE.md#partial-exports) for the output format.
 
 ## Project structure
 

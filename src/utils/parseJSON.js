@@ -1,5 +1,15 @@
+// Preserve the original strict API. Only recovery-aware callers may inspect
+// valid rows from a rejected document.
+export function parseJSON(text) {
+    const result = parseJSONDetailed(text);
+    if (result.success) return { success: true, type: result.type, data: result.data };
+    const first = result.errors[0];
+    const error = first ? `Invalid JSONL on line ${first.line}: ${first.message}` : result.error;
+    return { success: false, type: 'error', error };
+}
+
 /**
- * parseJSON - Handles both JSON and JSONL formats
+ * parseJSONDetailed - Handles both JSON and JSONL formats
  *
  * Returns a structured result describing exactly what parsed:
  *
@@ -21,7 +31,7 @@
  * nonblank row is valid. Callers that want a partial import must opt in
  * explicitly and label the result (see fileLoader / exporter).
  */
-export function parseJSON(text, options = {}) {
+export function parseJSONDetailed(text, options = {}) {
     const signal = options.signal || null;
     const isAborted = () => Boolean(signal && signal.aborted);
 
