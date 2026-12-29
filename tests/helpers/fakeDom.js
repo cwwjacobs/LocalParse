@@ -50,7 +50,8 @@ export class FakeElement {
 export function createDocument() {
     const ids = [
         'navbar', 'file-name', 'nav-load', 'nav-export-json', 'nav-export-jsonl', 'nav-clear',
-        'file-input', 'load-btn', 'sidebar', 'viewer'
+        'file-input', 'load-btn', 'sidebar', 'viewer',
+        'recovery-panel', 'recovery-info', 'recovery-load-btn'
     ];
     const elements = new Map(ids.map(id => [id, new FakeElement()]));
     return {

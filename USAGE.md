@@ -30,6 +30,20 @@ You can load a file in two ways:
 1. Drag a `.json` or `.jsonl` file into the sidebar.
 2. Drop it to load and parse the file.
 
+### Strict loading and partial recovery
+
+A `.json` file must contain one complete JSON document. For `.jsonl`,
+each nonblank line must be valid JSON. If a line fails, the error lists
+the first failing line numbers. Blank lines count toward the original
+line numbers. The rejected file does not replace the current dataset.
+
+When some lines are valid, the sidebar shows a **Partial Import** panel
+listing up to 20 skipped line numbers. Clicking **Load valid rows only** is an
+explicit opt-in: only the valid lines are imported, the file name is
+labeled as a partial import in the top bar, and the stats panel shows the
+skipped lines. Starting a new load cancels any previous load still in
+progress.
+
 ## Navigating data
 
 - Click `▶` to expand an object or array.
@@ -39,6 +53,8 @@ You can load a file in two ways:
 
 ## Export options
 
+Export is only available after a file has loaded successfully.
+
 ### Export JSON
 Downloads the currently loaded data as formatted JSON.
 
@@ -46,6 +62,16 @@ Downloads the currently loaded data as formatted JSON.
 Downloads the currently loaded data as JSONL.
 - If the loaded data is an array, each item is written as one line.
 - If the loaded data is a single object, it is written as a single JSONL entry.
+
+### Partial exports
+
+Exporting data from a partial (recovery) import always produces a marked
+file so it cannot be mistaken for a complete load:
+
+- the filename becomes `export.partial.json` / `export.partial.jsonl`
+- the content carries a `_localparse_partial` marker listing the exact
+  skipped source lines (an envelope key for JSON, a leading metadata
+  line for JSONL)
 
 ## Clearing the viewer
 
@@ -62,10 +88,11 @@ restore data after it has been cleared.
 
 ### The file does not load
 - Confirm the file extension is `.json` or `.jsonl`.
-- Confirm the file content is valid JSON or JSONL.
+- Read the error message: it lists the exact line numbers that failed to
+  parse. Fix those lines, or use the **Partial Import** panel to load only
+  the valid rows (the import and any export will be marked partial).
 - Try opening the file in a text editor to inspect formatting errors.
-- JSONL loading stops at the first invalid nonblank line and reports its original
-  line number. No partial dataset is loaded. Blank lines are ignored.
+- Recovery is available only for JSONL files with at least one valid row.
 - If a replacement file fails to load, the previous successfully loaded file stays
   visible and remains the export source.
 

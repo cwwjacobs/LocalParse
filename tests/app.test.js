@@ -220,3 +220,37 @@ for (const [name, text, data] of [
         });
     });
 }
+
+test('recovery survives expansion, marks exports and is forgotten on Clear', async t => {
+    const { app, element, downloads } = setupApp(t);
+    const broken = file('broken.jsonl', '{"ok":1}\nBAD\n{"ok":2}');
+    await app.fileLoader.loadFile(broken);
+    assert.equal(element('recovery-panel').hidden, false);
+    await app.fileLoader.loadPendingRecovery();
+    assert.match(element('file-name').textContent, /PARTIAL IMPORT/);
+    toggle(app.viewer, []);
+    assert.match(element('viewer').innerHTML, /skipped line\(s\) 2/);
+    assert.equal(app.viewer.format, 'jsonl');
+    app.emit('export-json');
+    assert.equal(downloads[0].filename, 'export.partial.json');
+    assert.deepEqual(JSON.parse(downloads[0].content)._localparse_partial.skippedLines, [2]);
+    app.emit('clear-all');
+    assert.equal(app.partial, null);
+    assert.equal(app.exporter.partial, null);
+    assert.equal(app.viewer.resultInfo, null);
+    assert.equal(app.fileLoader.pendingRecovery, null);
+    assert.equal(element('recovery-info').textContent, '');
+});
+
+test('Clear or a new selection invalidates a previous recovery offer', async t => {
+    const { app, element } = setupApp(t);
+    for (const clear of [true, false]) {
+        await app.fileLoader.loadFile(file('old.jsonl', '{"ok":1}\nBAD'));
+        if (clear) app.emit('clear-all');
+        else await app.fileLoader.loadFile(file('other.txt', 'unsupported'));
+        assert.equal(element('recovery-panel').hidden, true);
+        await app.fileLoader.loadPendingRecovery();
+        assert.equal(app.data, null);
+        assert.equal(app.exporter.hasData, false);
+    }
+});

@@ -9,11 +9,12 @@ import Exporter from "./components/exporter.js";
 export default class App {
     constructor() {
         this.data = null;
+        this.partial = null; // getPartialInfo() output for recovery imports
         this.fileName = "";
         this.listeners = {}; // event bus
         this.on("clear-all", () => {
-            this.data = null;
-            this.fileName = "";
+            this.setData(null);
+            this.setFileName("");
         });
     }
 
@@ -33,8 +34,9 @@ export default class App {
     // --------------------------
     // STATE MANAGEMENT
     // --------------------------
-    setData(newData) {
+    setData(newData, partial = null) {
         this.data = newData;
+        this.partial = partial;
     }
 
     setFileName(name) {

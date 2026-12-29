@@ -19,6 +19,8 @@ When you need to inspect structured data quickly, most tools either require an i
 - **JSON and JSONL support**
 - **Local-first workflow** with no uploads
 - **Drag-and-drop loading** and file picker support
+- **Strict loading by default** with line-numbered errors for invalid rows
+- **Explicit partial-import recovery** that labels recovered data and marks exports as partial
 - **Expandable tree viewer** for nested objects and arrays
 - **Basic file stats** for format, root type, and item count
 - **Export to JSON or JSONL**
@@ -76,6 +78,17 @@ and actual download behavior should also be checked in a browser.
 4. Export the loaded data as JSON or JSONL if needed.
 5. Click **Clear** to reset the viewer.
 
+## Import modes
+
+LocalParse reads a `.json` file as one complete document. In a `.jsonl`
+file, each nonblank line must contain a valid JSON value. If a row fails,
+the previous dataset stays loaded and available for export.
+
+If some rows are valid, the **Partial Import** panel lists the first
+skipped lines. Choose **Load valid rows only** to import those rows.
+The file name, viewer and exports identify the result as partial.
+See [Partial exports](USAGE.md#partial-exports) for the output format.
+
 ## Project structure
 
 ```text
@@ -88,6 +101,8 @@ localparse/
 │   ├── app.js
 │   ├── components/
 │   └── utils/
+├── tests/
+├── package.json
 ├── LICENSE
 ├── commercial_license.txt
 └── USAGE.md
